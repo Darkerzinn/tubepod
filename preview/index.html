@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0910">
+  <title>TubePod — um player para iPod touch 5</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0a0910;--panel:#11101a;--panel2:#171522;--muted:#b4b0c3;--white:#f8f7fb;--violet:#9a69ff;--red:#ff5362;--line:rgba(255,255,255,.1)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 18% 8%,rgba(112,67,212,.2),transparent 38%),radial-gradient(ellipse at 90% 28%,rgba(255,69,89,.08),transparent 30%),var(--bg);color:var(--white);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
+    a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 44px));margin:0 auto}.nav{display:flex;align-items:center;justify-content:space-between;padding:25px 0;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.brand img{width:42px;height:42px;border-radius:12px}.brand span{font-size:18px}.nav-right{display:flex;align-items:center;gap:16px}.nav-link{font-size:13px;color:#d4d0df}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(186,151,255,.35);border-radius:999px;padding:7px 12px;color:#decfff;font-size:11px;font-weight:750;letter-spacing:.1em}.dot{width:7px;height:7px;border-radius:50%;background:#b68aff;box-shadow:0 0 12px #ad80ff}
+    .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center;padding:76px 0 64px}.eyebrow{color:#c7a8ff;font-weight:750;font-size:12px;text-transform:uppercase;letter-spacing:.18em}.hero h1{font-size:clamp(42px,5.8vw,64px);letter-spacing:-.055em;line-height:1.03;margin:18px 0 20px;max-width:640px}.hero h1 span{background:linear-gradient(105deg,#c7a7ff 4%,#f7f4ff 52%,#ff7d82 100%);background-clip:text;-webkit-background-clip:text;color:transparent}.lead{font-size:18px;color:#c3bfd0;max-width:580px;margin:0}.chips{display:flex;flex-wrap:wrap;gap:9px;margin:26px 0 28px}.chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:#e2deeb;background:rgba(255,255,255,.035);font-size:12px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 17px;border-radius:12px;font-size:13px;font-weight:750}.button-primary{background:linear-gradient(110deg,#8e60f2,#6f48d6);box-shadow:0 10px 28px rgba(117,74,218,.27)}.button-quiet{border:1px solid var(--line);background:rgba(255,255,255,.04)}.micro-note{font-size:12px;color:#8e899c;margin-top:17px}
+    .device-stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:455px}.halo{position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(136,87,255,.22),rgba(255,65,93,.07) 46%,transparent 72%);filter:blur(9px)}.device{position:relative;width:276px;padding:14px 12px 20px;border-radius:35px;background:linear-gradient(145deg,#292735,#08080d 34%,#1d1b25);border:1px solid rgba(255,255,255,.24);box-shadow:0 34px 75px rgba(0,0,0,.55),inset 0 1px 2px rgba(255,255,255,.32);transform:rotate(2deg)}.screen{overflow:hidden;min-height:392px;border-radius:23px;background:#f6f5f8;color:#1a1920;padding:14px 13px}.screen-top{display:flex;justify-content:space-between;font-size:9px;font-weight:800;margin-bottom:18px}.screen h2{font-size:20px;line-height:1.1;margin:0 0 5px;letter-spacing:-.04em}.screen-sub{font-size:9px;color:#73717c;margin-bottom:15px}.search{padding:10px 9px;border-radius:8px;background:white;border:1px solid #e1dfe7;color:#777581;font-size:9px;margin-bottom:9px}.screen-button{border-radius:8px;text-align:center;background:#d6202d;color:white;padding:9px;font-size:9px;font-weight:800;margin-bottom:7px}.screen-button.alt{background:#fff;color:#d6202d;border:1px solid #efc2c6}.seg{display:flex;background:#e9e7ed;border-radius:7px;padding:3px;margin:13px 0 6px;font-size:8px;font-weight:800}.seg span{width:50%;text-align:center;padding:5px;border-radius:5px}.seg span:first-child{background:white;box-shadow:0 1px 3px #ccc}.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e6e4e9;padding:10px 1px;font-size:8px}.row strong{display:block;font-size:9px}.row small{display:block;color:#777581;margin-top:2px}.mock-label{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#a8a2b5;font-size:10px;letter-spacing:.04em}
+    .section{padding:60px 0;border-top:1px solid var(--line)}.section-head{max-width:680px;margin-bottom:27px}.section h2{font-size:clamp(27px,4vw,40px);line-height:1.12;letter-spacing:-.04em;margin:9px 0 12px}.section-head p{color:var(--muted);margin:0}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border:1px solid var(--line);border-radius:18px;padding:22px}.feature-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,rgba(150,102,255,.22),rgba(255,83,98,.17));color:#d6c4ff;font-weight:900;font-size:14px}.feature h3{font-size:16px;margin:18px 0 6px}.feature p{font-size:13px;color:var(--muted);margin:0}
+    .specs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.spec{border-top:1px solid rgba(190,157,255,.35);padding:15px 3px}.spec b{display:block;font-size:18px}.spec span{font-size:11px;color:#a8a3b6}
+    .destinations{display:grid;grid-template-columns:1fr 1fr;gap:14px}.destination{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.destination .label{font-size:11px;color:#b49aff;text-transform:uppercase;letter-spacing:.12em;font-weight:800}.destination h3{font-size:17px;margin:10px 0}.destination code{display:block;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;padding:12px;border-radius:10px;background:#09080e;border:1px solid rgba(255,255,255,.08);font-size:12px}.destination p{font-size:12px;color:var(--muted);margin:12px 0 0}.notice{margin-top:18px;border-left:3px solid var(--red);padding:12px 15px;background:rgba(255,83,98,.07);border-radius:0 10px 10px 0;color:#d2cbd7;font-size:12px}.footer{padding:27px 0 42px;border-top:1px solid var(--line);color:#8f899d;font-size:11px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.footer strong{color:#d8d3e2}
+    @media(max-width:800px){.hero{grid-template-columns:1fr;gap:25px;padding:55px 0 40px}.device-stage{min-height:440px}.features{grid-template-columns:1fr}.specs{grid-template-columns:repeat(2,1fr)}.destinations{grid-template-columns:1fr}.nav-link{display:none}}
+    @media(max-width:480px){.wrap{width:min(100% - 30px,1160px)}.nav{padding:17px 0}.nav-right{gap:0}.status{font-size:9px;padding:6px 9px}.hero h1{font-size:45px}.lead{font-size:15px}.device-stage{min-height:415px}.device{transform:none}.section{padding:44px 0}.footer{display:block}.footer div+div{margin-top:10px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="nav">
+      <a class="brand" href="#top"><img src="../assets/brand/TubePod-icon.png" alt=""><span>TubePod</span></a>
+      <div class="nav-right"><a class="nav-link" href="#recursos">Recursos</a><a class="nav-link" href="#destinos">Publicação</a><span class="status"><i class="dot"></i> PRÉVIA LOCAL · NÃO PUBLICADO</span></div>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">SixxDesign apresenta</div>
+          <h1>Vídeos do YouTube no seu <span>iPod touch 5.</span></h1>
+          <p class="lead">Uma interface UIKit independente para abrir links, encontrar vídeos e organizar o que você quer rever — feita para o clássico iPod touch com iOS 9.</p>
+          <div class="chips"><span class="chip">iPod touch 5 · iPod5,1</span><span class="chip">iOS 9.0+</span><span class="chip">armv7</span><span class="chip">TubePod 0.1.0</span></div>
+          <div class="hero-actions"><a class="button button-primary" href="#destinos">Ver destinos propostos <span aria-hidden="true">↘</span></a><a class="button button-quiet" href="../README.md">Ler README</a></div>
+          <p class="micro-note">A reprodução usa o player incorporado do YouTube. O app não baixa vídeos nem oferece modo offline.</p>
+        </div>
+        <div class="device-stage" aria-label="Mock visual de tela do TubePod, não é captura do aplicativo">
+          <div class="halo"></div>
+          <div class="device"><div class="screen">
+            <div class="screen-top"><span>9:41</span><span>●●●  Wi-Fi  ▰</span></div>
+            <h2>YouTube no seu iPod</h2>
+            <div class="screen-sub">Cole um link ou ID, ou pesquise vídeos no YouTube.</div>
+            <div class="search">Link do YouTube, ID ou busca</div>
+            <div class="screen-button">Abrir vídeo / pesquisar</div>
+            <div class="screen-button alt">Buscar no YouTube</div>
+            <div class="seg"><span>Recentes</span><span>Favoritos</span></div>
+            <div class="row"><div><strong>Vídeos para assistir depois</strong><small>youtube.com · recente</small></div><b>›</b></div>
+            <div class="row"><div><strong>Minha playlist favorita</strong><small>Playlist · salva</small></div><b>›</b></div>
+            <div class="row"><div><strong>Vídeo compartilhado</strong><small>Histórico local</small></div><b>›</b></div>
+          </div></div>
+          <div class="mock-label">Representação visual da interface · não é captura do app</div>
+        </div>
+      </section>
+      <section class="section" id="recursos">
+        <div class="section-head"><div class="eyebrow">Feito para usar</div><h2>O essencial, sem complicar.</h2><p>Um fluxo direto em um aparelho antigo: abrir, assistir, guardar e voltar ao que importa.</p></div>
+        <div class="features">
+          <article class="feature"><div class="feature-mark">01</div><h3>Abra ou pesquise</h3><p>Use um link, ID de vídeo ou busca no YouTube dentro do app.</p></article>
+          <article class="feature"><div class="feature-mark">02</div><h3>Guarde seus vídeos</h3><p>Histórico recente e favoritos ficam salvos localmente no aparelho.</p></article>
+          <article class="feature"><div class="feature-mark">03</div><h3>Controles nativos</h3><p>Reproduza, pause e avance ou volte 10 segundos; retrato e paisagem.</p></article>
+        </div>
+      </section>
+      <section class="section">
+        <div class="section-head"><div class="eyebrow">Especificações</div><h2>Compatibilidade legada, em foco.</h2></div>
+        <div class="specs"><div class="spec"><b>iPod touch 5</b><span>Identificador iPod5,1</span></div><div class="spec"><b>iOS 9+</b><span>Alvo principal: 9.3.5</span></div><div class="spec"><b>armv7</b><span>Pacote iphoneos-arm</span></div><div class="spec"><b>0.1.0</b><span>Primeira versão revisada</span></div></div>
+      </section>
+      <section class="section" id="destinos">
+        <div class="section-head"><div class="eyebrow">Antes de publicar</div><h2>Destinos propostos</h2><p>Estes endereços estão reservados na prévia para sua revisão. O repositório e o feed ainda não foram publicados.</p></div>
+        <div class="destinations">
+          <article class="destination"><div class="label">Repositório GitHub</div><h3>Código, README e releases</h3><code>https://github.com/Darkerzinn/tubepod</code><p>Repositório separado de <strong>whatspod</strong>, com o código-fonte e os arquivos de identidade visual.</p></article>
+          <article class="destination"><div class="label">Fonte Cydia / GitHub Pages</div><h3>Adicionar no Cydia</h3><code>https://darkerzinn.github.io/tubepod/</code><p>Feed servido na raiz com `Packages` e `Packages.gz` — sem índices xz, zstd ou lzma.</p></article>
+        </div>
+        <div class="notice">O player ainda depende da compatibilidade do YouTube com WebView/iOS 9, e instalação e reprodução precisam ser confirmadas no iPod touch físico.</div>
+      </section>
+    </main>
+    <footer class="footer"><div><strong>TubePod</strong> · projeto independente de SixxDesign</div><div>Sem vínculo ou endosso do YouTube, Google ou Apple · prévia local</div></footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Package: com.sixxdesign.tubepod
+Name: TubePod
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Player independente do YouTube com interface UIKit para iPod touch 5 e iOS 9.
+Maintainer: SixxDesign
+Author: Carlos Eduardo
+Section: Multimedia
+Priority: optional
+Depends: firmware (>= 9.0)
+Homepage: https://github.com/Darkerzinn/tubepod
+Icon: https://darkerzinn.github.io/tubepod/CydiaIcon.png

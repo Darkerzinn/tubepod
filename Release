@@ -1,0 +1,11 @@
+Origin: SixxDesign
+Label: TubePod
+Suite: stable
+Codename: stable
+Architectures: iphoneos-arm
+Components: main
+Description: Pacotes Cydia do TubePod
+Date: Tue, 15 Dec 2026 01:30:22 +0000
+SHA256:
+ b693d18ac84b7608e98a51e467a993f79f658080f6abf91ca71bd88ce019992e 681 Packages
+ 760790e52678709d440d14a49e57e5d9d35e6d56a275a19ccf8d36be2e109f5b 471 Packages.gz

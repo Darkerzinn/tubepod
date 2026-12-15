@@ -1,0 +1,6 @@
+.theos/
+packages/*.deb
+*.dSYM/
+work/
+__pycache__/
+*.py[cod]

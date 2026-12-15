@@ -12,7 +12,7 @@ def main() -> None:
     replacements = {
         "../assets/brand/TubePod-icon.png": "assets/brand/TubePod-icon.png",
         "../README.md": "README.md",
-        "PRÉVIA LOCAL · NÃO PUBLICADO": "TubePod 0.1.0 · iOS 9",
+        "PRÉVIA LOCAL · NÃO PUBLICADO": "TubePod 0.2.0 · iOS 9",
         "Ver destinos propostos": "Adicionar no Cydia",
         "Antes de publicar": "Instalação pelo Cydia",
         "Destinos propostos": "Instale o TubePod",

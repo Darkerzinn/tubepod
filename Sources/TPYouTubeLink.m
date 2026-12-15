@@ -56,12 +56,6 @@
     return [playlistID rangeOfCharacterFromSet:[allowed invertedSet]].location == NSNotFound ? playlistID : nil;
 }
 
-+ (NSURL *)searchURLForQuery:(NSString *)query {
-    NSURLComponents *components = [NSURLComponents componentsWithString:@"https://m.youtube.com/results"];
-    components.queryItems = @[[NSURLQueryItem queryItemWithName:@"search_query" value:query ?: @""]];
-    return components.URL;
-}
-
 + (NSURL *)watchURLForVideoID:(NSString *)videoID {
     NSURLComponents *components = [NSURLComponents componentsWithString:@"https://www.youtube.com/watch"];
     components.queryItems = @[[NSURLQueryItem queryItemWithName:@"v" value:videoID ?: @""]];

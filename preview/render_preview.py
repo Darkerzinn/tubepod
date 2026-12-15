@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = ROOT / "preview/index.html"
+PAGE = ROOT / "index.html"
 OUTPUT = ROOT / "preview/tubepod-page-preview.png"
 
 

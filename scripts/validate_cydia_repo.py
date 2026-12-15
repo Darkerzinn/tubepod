@@ -30,17 +30,26 @@ def main() -> None:
         fail("Packages.gz não corresponde ao Packages simples")
     record = packages.read_text(encoding="utf-8")
     filenames = re.findall(r"^Filename: (.+)$", record, re.MULTILINE)
-    if len(filenames) != 1:
-        fail(f"esperava um pacote no feed, encontrei {len(filenames)}")
+    if not filenames:
+        fail("o feed não lista nenhum pacote")
     deb = ROOT / filenames[0]
     if not deb.is_file():
         fail(f"pacote listado não existe: {filenames[0]}")
-    metadata = subprocess.run(["dpkg-deb", "-f", str(deb), "Package", "Version", "Architecture"], check=True, text=True, capture_output=True).stdout
-    if not all(value in metadata for value in ("com.sixxdesign.tubepod", "0.1.0", "iphoneos-arm")):
-        fail(f"identidade do pacote não bate com o feed: {metadata.strip()}")
-    archive = subprocess.run(["ar", "t", str(deb)], check=True, text=True, capture_output=True).stdout
-    if "control.tar.gz" not in archive or "data.tar.gz" not in archive:
-        fail("o .deb não está usando compactação gzip compatível")
+    found_current = False
+    for filename in filenames:
+        listed_deb = ROOT / filename
+        if not listed_deb.is_file():
+            fail(f"pacote listado não existe: {filename}")
+        metadata = subprocess.run(["dpkg-deb", "-f", str(listed_deb), "Package", "Version", "Architecture"], check=True, text=True, capture_output=True).stdout
+        if not all(value in metadata for value in ("com.sixxdesign.tubepod", "iphoneos-arm")):
+            fail(f"identidade do pacote não bate com o feed: {metadata.strip()}")
+        if "0.2.0" in metadata:
+            found_current = True
+        archive = subprocess.run(["ar", "t", str(listed_deb)], check=True, text=True, capture_output=True).stdout
+        if "control.tar.gz" not in archive or "data.tar.gz" not in archive:
+            fail(f"o .deb não está usando compactação gzip compatível: {filename}")
+    if not found_current:
+        fail("o feed não contém a versão 0.2.0")
     release_text = release.read_text(encoding="utf-8")
     expected = {"Packages": packages, "Packages.gz": compressed}
     for name, path in expected.items():
@@ -54,7 +63,7 @@ def main() -> None:
     with Image.open(icon) as image:
         if image.size != (64, 64):
             fail(f"CydiaIcon precisa ter 64×64 px; encontrei {image.size}")
-    print("OK feed Cydia: 1 pacote armv7, Packages simples + gzip, Release íntegro, CydiaIcon 64×64.")
+    print(f"OK feed Cydia: {len(filenames)} versões armv7, inclui 0.2.0, Packages simples + gzip, Release íntegro, CydiaIcon 64×64.")
 
 
 if __name__ == "__main__":

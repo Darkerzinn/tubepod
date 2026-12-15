@@ -2,18 +2,22 @@
 #import "TPBrowseViewController.h"
 #import "TPPlayerViewController.h"
 #import "TPYouTubeLink.h"
+#import "TPYouTubeAPIClient.h"
+#import "TPVideoTableViewCell.h"
 
 static NSString * const TPHistoryDefaultsKey = @"TubePod.History.v1";
 static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
 
 @interface TPHomeViewController ()
-@property (nonatomic, strong) UILabel *headingLabel;
-@property (nonatomic, strong) UILabel *descriptionLabel;
-@property (nonatomic, strong) UITextField *inputField;
-@property (nonatomic, strong) UIButton *openButton;
-@property (nonatomic, strong) UIButton *searchButton;
+@property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) UISegmentedControl *listSelector;
+@property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) NSArray<NSDictionary *> *trendingVideos;
+@property (nonatomic, strong) NSDictionary *pendingVideoMetadata;
+@property (nonatomic, copy) NSString *trendingPageToken;
+@property (nonatomic, assign) BOOL isLoadingTrending;
+@property (nonatomic, assign) NSUInteger trendingGeneration;
 @end
 
 @implementation TPHomeViewController
@@ -22,156 +26,201 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
     [super viewDidLoad];
     self.title = @"TubePod";
     self.view.backgroundColor = [UIColor colorWithWhite:0.97 alpha:1.0];
+    self.trendingVideos = @[];
 
-    self.headingLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-    self.headingLabel.text = @"YouTube no seu iPod";
-    self.headingLabel.font = [UIFont boldSystemFontOfSize:22.0];
-    self.headingLabel.textColor = [UIColor colorWithWhite:0.10 alpha:1.0];
-    [self.view addSubview:self.headingLabel];
+    self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectZero];
+    self.searchBar.delegate = self;
+    self.searchBar.placeholder = @"Pesquisar vídeos no YouTube";
+    self.searchBar.searchBarStyle = UISearchBarStyleMinimal;
+    self.searchBar.returnKeyType = UIReturnKeySearch;
+    [self.view addSubview:self.searchBar];
 
-    self.descriptionLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-    self.descriptionLabel.text = @"Cole um link ou ID, ou pesquise vídeos no YouTube.";
-    self.descriptionLabel.font = [UIFont systemFontOfSize:14.0];
-    self.descriptionLabel.textColor = [UIColor darkGrayColor];
-    self.descriptionLabel.numberOfLines = 2;
-    [self.view addSubview:self.descriptionLabel];
-
-    self.inputField = [[UITextField alloc] initWithFrame:CGRectZero];
-    self.inputField.borderStyle = UITextBorderStyleRoundedRect;
-    self.inputField.backgroundColor = [UIColor whiteColor];
-    self.inputField.placeholder = @"Link do YouTube, ID ou busca";
-    self.inputField.autocorrectionType = UITextAutocorrectionTypeNo;
-    self.inputField.autocapitalizationType = UITextAutocapitalizationTypeNone;
-    self.inputField.clearButtonMode = UITextFieldViewModeWhileEditing;
-    self.inputField.returnKeyType = UIReturnKeyGo;
-    self.inputField.delegate = self;
-    [self.view addSubview:self.inputField];
-
-    self.openButton = [self buttonWithTitle:@"Abrir vídeo / pesquisar" primary:YES action:@selector(openInputContent)];
-    self.searchButton = [self buttonWithTitle:@"Buscar no YouTube" primary:NO action:@selector(openSearchPage)];
-    [self.view addSubview:self.openButton];
-    [self.view addSubview:self.searchButton];
-
-    self.listSelector = [[UISegmentedControl alloc] initWithItems:@[@"Recentes", @"Favoritos"]];
+    self.listSelector = [[UISegmentedControl alloc] initWithItems:@[@"Início", @"Recentes", @"Favoritos"]];
     self.listSelector.selectedSegmentIndex = 0;
     [self.listSelector addTarget:self action:@selector(listChanged) forControlEvents:UIControlEventValueChanged];
     [self.view addSubview:self.listSelector];
 
+    self.statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+    self.statusLabel.font = [UIFont systemFontOfSize:12.0];
+    self.statusLabel.textColor = [UIColor darkGrayColor];
+    self.statusLabel.text = @"Em alta no Brasil · carregando sugestões…";
+    self.statusLabel.numberOfLines = 2;
+    [self.view addSubview:self.statusLabel];
+
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
-    self.tableView.rowHeight = 58.0;
+    self.tableView.rowHeight = 82.0;
     self.tableView.backgroundColor = [UIColor colorWithWhite:0.97 alpha:1.0];
     self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
+    [self.tableView registerClass:[TPVideoTableViewCell class] forCellReuseIdentifier:@"TubePodVideoCell"];
     [self.view addSubview:self.tableView];
-}
 
-- (UIButton *)buttonWithTitle:(NSString *)title primary:(BOOL)primary action:(SEL)action {
-    UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-    [button setTitle:title forState:UIControlStateNormal];
-    [button setTitleColor:primary ? [UIColor whiteColor] : [UIColor colorWithRed:0.80 green:0.10 blue:0.13 alpha:1.0] forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont boldSystemFontOfSize:15.0];
-    button.backgroundColor = primary ? [UIColor colorWithRed:0.84 green:0.08 blue:0.12 alpha:1.0] : [UIColor whiteColor];
-    button.layer.cornerRadius = 7.0;
-    button.layer.borderWidth = primary ? 0.0 : 1.0;
-    button.layer.borderColor = [UIColor colorWithRed:0.84 green:0.08 blue:0.12 alpha:0.35].CGColor;
-    [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
-    return button;
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refreshCurrentList)];
+    [self updateFrames];
+    [self refreshTrendingVideos];
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    [self updateFrames];
+}
+
+- (void)updateFrames {
     CGFloat width = self.view.bounds.size.width;
     CGFloat height = self.view.bounds.size.height;
-    BOOL compact = height < 400.0;
-    CGFloat margin = 16.0;
-    CGFloat headingY = compact ? 8.0 : 14.0;
-    self.headingLabel.frame = CGRectMake(margin, headingY, width - margin * 2.0, 28.0);
-    self.descriptionLabel.frame = CGRectMake(margin, headingY + 30.0, width - margin * 2.0, compact ? 28.0 : 36.0);
-    CGFloat fieldY = compact ? 66.0 : 91.0;
-    self.inputField.frame = CGRectMake(margin, fieldY, width - margin * 2.0, 44.0);
-    self.openButton.frame = CGRectMake(margin, fieldY + 53.0, width - margin * 2.0, 44.0);
-    self.searchButton.frame = CGRectMake(margin, fieldY + 105.0, width - margin * 2.0, 40.0);
-    CGFloat segmentedY = compact ? 215.0 : 258.0;
-    self.listSelector.frame = CGRectMake(margin, segmentedY, width - margin * 2.0, 30.0);
-    CGFloat tableY = segmentedY + 35.0;
-    self.tableView.frame = CGRectMake(0, tableY, width, MAX(0.0, height - tableY));
+    self.searchBar.frame = CGRectMake(0.0, 0.0, width, 46.0);
+    self.listSelector.frame = CGRectMake(12.0, 48.0, width - 24.0, 30.0);
+    self.statusLabel.frame = CGRectMake(14.0, 82.0, width - 28.0, 32.0);
+    self.tableView.frame = CGRectMake(0.0, 114.0, width, MAX(0.0, height - 114.0));
 }
 
-- (NSArray *)historyItems {
-    NSArray *items = [[NSUserDefaults standardUserDefaults] arrayForKey:TPHistoryDefaultsKey];
-    return [items isKindOfClass:[NSArray class]] ? items : @[];
-}
-
-- (NSArray *)favoriteItems {
-    NSArray *items = [[NSUserDefaults standardUserDefaults] arrayForKey:TPFavoritesDefaultsKey];
-    return [items isKindOfClass:[NSArray class]] ? items : @[];
-}
-
-- (NSArray *)visibleItems {
-    return self.listSelector.selectedSegmentIndex == 1 ? [self favoriteItems] : [self historyItems];
-}
-
-- (void)listChanged {
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
     [self.tableView reloadData];
 }
 
-- (void)openInputContent {
-    [self.inputField resignFirstResponder];
-    NSString *input = [self.inputField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (!input.length) {
-        [self showMessage:@"Digite um link, um ID ou os termos para pesquisar."];
-        return;
-    }
-    NSString *videoID = [TPYouTubeLink videoIDFromString:input];
-    NSString *playlistID = [TPYouTubeLink playlistIDFromString:input];
-    if (videoID || playlistID) {
-        [self openContentWithVideoID:videoID playlistID:playlistID title:(videoID ?: @"Playlist do YouTube")];
+- (NSArray<NSDictionary *> *)historyItems {
+    id items = [[NSUserDefaults standardUserDefaults] arrayForKey:TPHistoryDefaultsKey];
+    return [items isKindOfClass:[NSArray class]] ? items : @[];
+}
+
+- (NSArray<NSDictionary *> *)favoriteItems {
+    id items = [[NSUserDefaults standardUserDefaults] arrayForKey:TPFavoritesDefaultsKey];
+    return [items isKindOfClass:[NSArray class]] ? items : @[];
+}
+
+- (NSArray<NSDictionary *> *)visibleItems {
+    if (self.listSelector.selectedSegmentIndex == 1) return [self historyItems];
+    if (self.listSelector.selectedSegmentIndex == 2) return [self favoriteItems];
+    return self.trendingVideos ?: @[];
+}
+
+- (void)listChanged {
+    if (self.listSelector.selectedSegmentIndex == 0) {
+        self.statusLabel.text = self.trendingVideos.count ? @"Em alta no Brasil" : @"Em alta no Brasil · atualizando sugestões…";
+        if (!self.trendingVideos.count && !self.isLoadingTrending) [self refreshTrendingVideos];
+    } else if (self.listSelector.selectedSegmentIndex == 1) {
+        self.statusLabel.text = @"Vídeos que você abriu recentemente neste aparelho";
     } else {
-        [self pushSearchWithQuery:input];
+        self.statusLabel.text = @"Vídeos salvos nos favoritos deste aparelho";
+    }
+    [self.tableView reloadData];
+}
+
+- (void)refreshCurrentList {
+    if (self.listSelector.selectedSegmentIndex == 0) {
+        [self refreshTrendingVideos];
+    } else {
+        [self.tableView reloadData];
     }
 }
 
-- (void)openSearchPage {
-    [self.inputField resignFirstResponder];
-    NSString *query = [self.inputField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+- (void)refreshTrendingVideos {
+    self.trendingGeneration++;
+    self.trendingVideos = @[];
+    self.trendingPageToken = nil;
+    self.isLoadingTrending = NO;
+    self.statusLabel.text = @"Em alta no Brasil · carregando sugestões…";
+    [self.tableView reloadData];
+    [self loadNextTrendingPage];
+}
+
+- (void)loadNextTrendingPage {
+    if (self.isLoadingTrending || self.listSelector.selectedSegmentIndex != 0) return;
+    self.isLoadingTrending = YES;
+    NSUInteger generation = self.trendingGeneration;
+    NSString *pageToken = [self.trendingPageToken copy];
+    __weak typeof(self) weakSelf = self;
+    [[TPYouTubeAPIClient sharedClient] fetchTrendingVideosWithPageToken:pageToken completion:^(NSArray<NSDictionary *> *videos, NSString *nextPageToken, NSError *error) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf || generation != strongSelf.trendingGeneration) return;
+        strongSelf.isLoadingTrending = NO;
+        if (error) {
+            if (strongSelf.listSelector.selectedSegmentIndex == 0) strongSelf.statusLabel.text = error.localizedDescription;
+            [strongSelf.tableView reloadData];
+            return;
+        }
+        NSMutableArray *combined = [strongSelf.trendingVideos mutableCopy] ?: [NSMutableArray array];
+        NSMutableSet *knownIDs = [NSMutableSet set];
+        for (NSDictionary *item in combined) if ([item[@"videoID"] isKindOfClass:[NSString class]]) [knownIDs addObject:item[@"videoID"]];
+        for (NSDictionary *item in videos) {
+            NSString *videoID = item[@"videoID"];
+            if (videoID.length && ![knownIDs containsObject:videoID]) {
+                [knownIDs addObject:videoID];
+                [combined addObject:item];
+            }
+        }
+        strongSelf.trendingVideos = combined;
+        strongSelf.trendingPageToken = nextPageToken;
+        if (strongSelf.listSelector.selectedSegmentIndex == 0) strongSelf.statusLabel.text = strongSelf.trendingVideos.count ? @"Em alta no Brasil" : @"Nenhum vídeo popular disponível agora.";
+        [strongSelf.tableView reloadData];
+    }];
+}
+
+- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
+    [searchBar resignFirstResponder];
+    NSString *query = [searchBar.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (!query.length) {
-        [self showMessage:@"Digite o que deseja pesquisar no YouTube." ];
+        [self showMessage:@"Digite o que deseja pesquisar no YouTube."];
+        return;
+    }
+    NSString *videoID = [TPYouTubeLink videoIDFromString:query];
+    NSString *playlistID = [TPYouTubeLink playlistIDFromString:query];
+    if (videoID || playlistID) {
+        [self openContentWithVideoID:videoID playlistID:playlistID title:(videoID ?: @"Playlist do YouTube")];
         return;
     }
     [self pushSearchWithQuery:query];
 }
 
+- (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
+    [searchBar resignFirstResponder];
+    searchBar.text = @"";
+}
+
 - (void)pushSearchWithQuery:(NSString *)query {
     TPBrowseViewController *browser = [[TPBrowseViewController alloc] initWithQuery:query];
     __weak typeof(self) weakSelf = self;
-    browser.onSelectContent = ^(NSString *videoID, NSString *playlistID, NSString *title) {
+    browser.onSelectContent = ^(NSString *videoID, NSString *playlistID, NSString *title, NSDictionary *metadata) {
+        weakSelf.pendingVideoMetadata = metadata;
         [weakSelf openContentWithVideoID:videoID playlistID:playlistID title:title];
     };
     [self.navigationController pushViewController:browser animated:YES];
 }
 
 - (NSString *)contentKeyForVideoID:(NSString *)videoID playlistID:(NSString *)playlistID {
-    return videoID.length ? videoID : playlistID;
+    return videoID.length ? videoID : (playlistID ?: @"");
 }
 
-- (NSDictionary *)recordForVideoID:(NSString *)videoID playlistID:(NSString *)playlistID title:(NSString *)title {
-    return @{
+- (NSDictionary *)recordForVideoID:(NSString *)videoID playlistID:(NSString *)playlistID title:(NSString *)title metadata:(NSDictionary *)metadata {
+    NSMutableDictionary *record = [@{
         @"videoID": videoID ?: @"",
         @"playlistID": playlistID ?: @"",
         @"title": title.length ? title : (videoID ?: @"Playlist do YouTube"),
         @"updated": [NSDate date]
-    };
+    } mutableCopy];
+    if ([metadata[@"channelTitle"] isKindOfClass:[NSString class]]) record[@"channelTitle"] = metadata[@"channelTitle"];
+    if ([metadata[@"thumbnailURL"] isKindOfClass:[NSString class]]) record[@"thumbnailURL"] = metadata[@"thumbnailURL"];
+    return record;
 }
 
-- (void)saveHistoryVideoID:(NSString *)videoID playlistID:(NSString *)playlistID title:(NSString *)title {
+- (NSDictionary *)metadataForVideoID:(NSString *)videoID {
+    for (NSDictionary *video in self.trendingVideos) if ([video[@"videoID"] isEqualToString:videoID]) return video;
+    for (NSDictionary *video in [self historyItems]) if ([video[@"videoID"] isEqualToString:videoID]) return video;
+    for (NSDictionary *video in [self favoriteItems]) if ([video[@"videoID"] isEqualToString:videoID]) return video;
+    return @{};
+}
+
+- (void)saveHistoryVideoID:(NSString *)videoID playlistID:(NSString *)playlistID title:(NSString *)title metadata:(NSDictionary *)metadata {
     NSMutableArray *items = [[self historyItems] mutableCopy];
     NSString *key = [self contentKeyForVideoID:videoID playlistID:playlistID];
     NSIndexSet *duplicates = [items indexesOfObjectsPassingTest:^BOOL(NSDictionary *item, NSUInteger idx, BOOL *stop) {
+        (void)idx; (void)stop;
         return [[self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]] isEqualToString:key];
     }];
     [items removeObjectsAtIndexes:duplicates];
-    [items insertObject:[self recordForVideoID:videoID playlistID:playlistID title:title] atIndex:0];
+    [items insertObject:[self recordForVideoID:videoID playlistID:playlistID title:title metadata:metadata] atIndex:0];
     if (items.count > 30) [items removeObjectsInRange:NSMakeRange(30, items.count - 30)];
     [[NSUserDefaults standardUserDefaults] setObject:items forKey:TPHistoryDefaultsKey];
     [self.tableView reloadData];
@@ -183,13 +232,12 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
     for (NSString *defaultsKey in @[TPHistoryDefaultsKey, TPFavoritesDefaultsKey]) {
         NSMutableArray *items = [[[NSUserDefaults standardUserDefaults] arrayForKey:defaultsKey] mutableCopy];
         if (!items) continue;
-        for (NSUInteger i = 0; i < items.count; i++) {
-            NSDictionary *item = items[i];
-            NSString *itemKey = [self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]];
-            if ([itemKey isEqualToString:key]) {
+        for (NSUInteger index = 0; index < items.count; index++) {
+            NSDictionary *item = items[index];
+            if ([[self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]] isEqualToString:key]) {
                 NSMutableDictionary *updated = [item mutableCopy];
                 updated[@"title"] = title;
-                items[i] = updated;
+                items[index] = updated;
             }
         }
         [[NSUserDefaults standardUserDefaults] setObject:items forKey:defaultsKey];
@@ -200,8 +248,7 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
 - (BOOL)isFavoriteVideoID:(NSString *)videoID playlistID:(NSString *)playlistID {
     NSString *key = [self contentKeyForVideoID:videoID playlistID:playlistID];
     for (NSDictionary *item in [self favoriteItems]) {
-        NSString *itemKey = [self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]];
-        if ([itemKey isEqualToString:key]) return YES;
+        if ([[self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]] isEqualToString:key]) return YES;
     }
     return NO;
 }
@@ -210,12 +257,13 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
     NSMutableArray *items = [[self favoriteItems] mutableCopy];
     NSString *key = [self contentKeyForVideoID:videoID playlistID:playlistID];
     NSIndexSet *matches = [items indexesOfObjectsPassingTest:^BOOL(NSDictionary *item, NSUInteger idx, BOOL *stop) {
-        NSString *itemKey = [self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]];
-        return [itemKey isEqualToString:key];
+        (void)idx; (void)stop;
+        return [[self contentKeyForVideoID:item[@"videoID"] playlistID:item[@"playlistID"]] isEqualToString:key];
     }];
     [items removeObjectsAtIndexes:matches];
     if (favorite) {
-        [items insertObject:[self recordForVideoID:videoID playlistID:playlistID title:title] atIndex:0];
+        NSDictionary *metadata = videoID.length ? [self metadataForVideoID:videoID] : @{};
+        [items insertObject:[self recordForVideoID:videoID playlistID:playlistID title:title metadata:metadata] atIndex:0];
         if (items.count > 50) [items removeObjectsInRange:NSMakeRange(50, items.count - 50)];
     }
     [[NSUserDefaults standardUserDefaults] setObject:items forKey:TPFavoritesDefaultsKey];
@@ -224,10 +272,12 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
 
 - (void)openContentWithVideoID:(NSString *)videoID playlistID:(NSString *)playlistID title:(NSString *)title {
     if (!videoID.length && !playlistID.length) {
-        [self showMessage:@"Esse link não contém um vídeo ou uma playlist compatível." ];
+        [self showMessage:@"Esse conteúdo não é compatível com o player do TubePod."];
         return;
     }
-    [self saveHistoryVideoID:videoID playlistID:playlistID title:title];
+    NSDictionary *metadata = videoID.length ? (self.pendingVideoMetadata ?: [self metadataForVideoID:videoID]) : @{};
+    self.pendingVideoMetadata = nil;
+    [self saveHistoryVideoID:videoID playlistID:playlistID title:title metadata:metadata];
     BOOL favorite = [self isFavoriteVideoID:videoID playlistID:playlistID];
     TPPlayerViewController *player = [[TPPlayerViewController alloc] initWithVideoID:videoID playlistID:playlistID title:title favorite:favorite];
     __weak typeof(self) weakSelf = self;
@@ -246,33 +296,26 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
     [self presentViewController:alert animated:YES completion:nil];
 }
 
-- (BOOL)textFieldShouldReturn:(UITextField *)textField {
-    [self openInputContent];
-    return YES;
-}
-
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     NSArray *items = [self visibleItems];
-    return items.count ? items.count : 1;
+    if (items.count) return items.count;
+    return self.listSelector.selectedSegmentIndex == 0 ? 0 : 1;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    static NSString * const cellID = @"TubePodContentCell";
-    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:cellID];
-    if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellID];
     NSArray *items = [self visibleItems];
     if (!items.count) {
-        cell.textLabel.text = self.listSelector.selectedSegmentIndex == 1 ? @"Nenhum favorito salvo" : @"Nenhum vídeo recente";
+        static NSString * const emptyCellID = @"TubePodEmptyCell";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:emptyCellID];
+        if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:emptyCellID];
+        cell.textLabel.text = self.listSelector.selectedSegmentIndex == 1 ? @"Nenhum vídeo recente" : @"Nenhum favorito salvo";
         cell.detailTextLabel.text = @"Abra um vídeo para começar";
-        cell.accessoryType = UITableViewCellAccessoryNone;
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    } else {
-        NSDictionary *item = items[indexPath.row];
-        cell.textLabel.text = item[@"title"] ?: @"Vídeo do YouTube";
-        cell.detailTextLabel.text = [item[@"videoID"] length] ? [NSString stringWithFormat:@"ID: %@", item[@"videoID"]] : [NSString stringWithFormat:@"Playlist: %@", item[@"playlistID"]];
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+        cell.accessoryType = UITableViewCellAccessoryNone;
+        return cell;
     }
+    TPVideoTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"TubePodVideoCell" forIndexPath:indexPath];
+    [cell configureWithVideo:items[indexPath.row]];
     return cell;
 }
 
@@ -282,6 +325,12 @@ static NSString * const TPFavoritesDefaultsKey = @"TubePod.Favorites.v1";
     if (indexPath.row >= items.count) return;
     NSDictionary *item = items[indexPath.row];
     [self openContentWithVideoID:item[@"videoID"] playlistID:item[@"playlistID"] title:item[@"title"]];
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView != self.tableView || self.listSelector.selectedSegmentIndex != 0 || self.isLoadingTrending || !self.trendingPageToken.length) return;
+    CGFloat distanceToBottom = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.size.height);
+    if (distanceToBottom < 180.0) [self loadNextTrendingPage];
 }
 
 - (BOOL)shouldAutorotate { return YES; }

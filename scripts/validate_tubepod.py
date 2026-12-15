@@ -10,7 +10,7 @@ from pathlib import Path
 
 APP_NAME = "TubePod.app"
 BUNDLE_ID = "com.sixxdesign.tubepod"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 EXPECTED = {
     "Default-568h": {"orientation": "Portrait", "size": "{320, 568}", "pixels": (640, 1136)},
     "Default-Landscape-568h": {"orientation": "Landscape", "size": "{568, 320}", "pixels": (1136, 640)},
@@ -53,6 +53,8 @@ def inspect_app(app):
         fail("versão do app incorreta")
     if info.get("MinimumOSVersion") != "9.0":
         fail("mínimo de iOS precisa ser 9.0")
+    if not isinstance(info.get("TubePodYouTubeAPIKey"), str):
+        fail("configuração TubePodYouTubeAPIKey ausente no Info.plist")
     if 1 not in info.get("UIDeviceFamily", []):
         fail("UIDeviceFamily não inclui iPhone/iPod touch")
     if "armv7" not in info.get("UIRequiredDeviceCapabilities", []):
@@ -95,7 +97,7 @@ def inspect_app(app):
     description = subprocess.run(["file", str(executable)], check=True, text=True, capture_output=True).stdout
     if "Mach-O" not in description or "arm" not in description.lower():
         fail(f"executável não aparenta ser Mach-O armv7: {description.strip()}")
-    print("OK TubePod: Mach-O armv7, iOS 9+, bundle 0.1.0, 4 ícones, player e launch images retrato/paisagem.")
+    print("OK TubePod: Mach-O armv7, iOS 9+, bundle 0.2.0, 4 ícones, API configurável, player e launch images retrato/paisagem.")
 
 
 def main():
@@ -108,7 +110,7 @@ def main():
     if not target.is_file() or target.suffix != ".deb":
         fail("informe um bundle TubePod.app ou um arquivo .deb")
     metadata = subprocess.run(["dpkg-deb", "-f", str(target), "Package", "Version", "Architecture", "Depends"], check=True, text=True, capture_output=True).stdout
-    if "com.sixxdesign.tubepod" not in metadata or "0.1.0" not in metadata or "iphoneos-arm" not in metadata:
+    if "com.sixxdesign.tubepod" not in metadata or "0.2.0" not in metadata or "iphoneos-arm" not in metadata:
         fail(f"metadados do .deb inesperados: {metadata.strip()}")
     archive = subprocess.run(["ar", "t", str(target)], check=True, text=True, capture_output=True).stdout
     if "control.tar.gz" not in archive or "data.tar.gz" not in archive:

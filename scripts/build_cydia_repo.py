@@ -10,7 +10,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT
 POOL = REPO / "pool/main/c/com.sixxdesign.tubepod"
-PACKAGE_NAME = "com.sixxdesign.tubepod_0.1.0_iphoneos-arm.deb"
+PACKAGE_NAME = "com.sixxdesign.tubepod_0.2.0_iphoneos-arm.deb"
 
 
 def checksum_line(path: Path, root: Path) -> str:

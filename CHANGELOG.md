@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — correção de carregamento do player
+
+- Corrige a inicialização do player incorporado com o callback oficial `onYouTubeIframeAPIReady`.
+- Registra a ponte nativa antes de carregar o HTML e adiciona timeout e mensagens para falhas de rede/WebKit.
+- Mantém a compatibilidade com iPod touch 5, iOS 9 e armv7.
+
 ## 0.2.0 — busca UIKit e vídeos populares
 
 - Busca, navegação e resultados em telas e controles UIKit nativos.

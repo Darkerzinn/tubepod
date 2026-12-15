@@ -5,6 +5,6 @@
 - Ramo e pasta do Pages: `main`, raiz `/`.
 - Arquitetura do pacote: `iphoneos-arm` (`armv7`).
 - Índices: `Packages` sem compactação e `Packages.gz`, para compatibilidade com clientes Cydia/apt antigos.
-- Pacotes indexados: histórico 0.1.0 e release atual 0.2.0.
+- Pacotes indexados: histórico 0.1.0 e 0.2.0, com release atual 0.2.1.
 
-O feed não inclui `Release.gpg` e, portanto, não possui assinatura criptográfica. O pacote, os índices e os checksums do Release 0.2.0 foram validados localmente. O teste final de instalação e reprodução no iPod touch físico ainda está pendente.
+O feed não inclui `Release.gpg` e, portanto, não possui assinatura criptográfica. O pacote, os índices e os checksums do Release 0.2.1 foram validados. O teste final de instalação e reprodução no iPod touch físico ainda está pendente.

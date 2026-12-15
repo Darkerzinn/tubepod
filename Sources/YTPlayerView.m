@@ -66,6 +66,12 @@ NSString static *const kYTPlayerSyndicationRegexPattern = @"^https://tpc.googles
 
 @property (nonatomic) NSURL *originURL;
 @property (nonatomic, weak) UIView *initialLoadingView;
+@property (nonatomic, assign) NSUInteger loadGeneration;
+@property (nonatomic, assign) BOOL playerDidBecomeReady;
+@property (nonatomic, assign) BOOL initialLoadFailureReported;
+
+- (void)dismissInitialLoadingView;
+- (void)reportPlayerLoadFailure;
 
 @end
 
@@ -533,11 +539,22 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
   decisionHandler(WKNavigationActionPolicyAllow);
 }
 
+- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation
+      withError:(NSError *)error {
+  if (error.code != NSURLErrorCancelled) {
+    [self reportPlayerLoadFailure];
+  }
+}
+
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation
       withError:(NSError *)error {
-  if (self.initialLoadingView) {
-    [self.initialLoadingView removeFromSuperview];
+  if (error.code != NSURLErrorCancelled) {
+    [self reportPlayerLoadFailure];
   }
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+  [self reportPlayerLoadFailure];
 }
 
 #pragma mark - WKUIDelegate
@@ -590,9 +607,10 @@ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
   }
 
   if ([action isEqual:kYTPlayerCallbackOnReady]) {
-    if (self.initialLoadingView) {
-      [self.initialLoadingView removeFromSuperview];
-    }
+    self.playerDidBecomeReady = YES;
+    self.initialLoadFailureReported = NO;
+    self.loadGeneration += 1;
+    [self dismissInitialLoadingView];
     if ([self.delegate respondsToSelector:@selector(playerViewDidBecomeReady:)]) {
       [self.delegate playerViewDidBecomeReady:self];
     }
@@ -607,6 +625,9 @@ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
       [self.delegate playerView:self didChangeToQuality:quality];
     }
   } else if ([action isEqual:kYTPlayerCallbackOnError]) {
+    self.initialLoadFailureReported = YES;
+    self.loadGeneration += 1;
+    [self dismissInitialLoadingView];
     if ([self.delegate respondsToSelector:@selector(playerView:receivedError:)]) {
       YTPlayerError error = kYTPlayerErrorUnknown;
 
@@ -630,9 +651,24 @@ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
       [self.delegate playerView:self didPlayTime:time];
     }
   } else if ([action isEqualToString:kYTPlayerCallbackOnYouTubeIframeAPIFailedToLoad]) {
-    if (self.initialLoadingView) {
-      [self.initialLoadingView removeFromSuperview];
-    }
+    [self reportPlayerLoadFailure];
+  }
+}
+
+- (void)dismissInitialLoadingView {
+  [self.initialLoadingView removeFromSuperview];
+  self.initialLoadingView = nil;
+}
+
+- (void)reportPlayerLoadFailure {
+  if (self.initialLoadFailureReported) {
+    return;
+  }
+  self.initialLoadFailureReported = YES;
+  self.loadGeneration += 1;
+  [self dismissInitialLoadingView];
+  if ([self.delegate respondsToSelector:@selector(playerView:receivedError:)]) {
+    [self.delegate playerView:self receivedError:kYTPlayerErrorUnknown];
   }
 }
 
@@ -764,6 +800,10 @@ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
       path = [[[self class] frameworkBundle] pathForResource:@"YTPlayerView-iframe-player"
                                                       ofType:@"html"];
   }
+  if (!path) {
+    NSLog(@"Could not find YTPlayerView-iframe-player.html in the app or framework bundle.");
+    return NO;
+  }
     
   NSString *embedHTMLTemplate =
       [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:&error];
@@ -790,9 +830,14 @@ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
 
   NSString *embedHTML = [NSString stringWithFormat:embedHTMLTemplate, playerVarsJsonString];
 
-  [self.webView loadHTMLString:embedHTML baseURL: self.originURL];
   self.webView.navigationDelegate = self;
   self.webView.UIDelegate = self;
+
+  [self dismissInitialLoadingView];
+  self.loadGeneration += 1;
+  NSUInteger loadGeneration = self.loadGeneration;
+  self.playerDidBecomeReady = NO;
+  self.initialLoadFailureReported = NO;
 
   if ([self.delegate respondsToSelector:@selector(playerViewPreferredInitialLoadingView:)]) {
     UIView *initialLoadingView = [self.delegate playerViewPreferredInitialLoadingView:self];
@@ -803,6 +848,18 @@ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
       self.initialLoadingView = initialLoadingView;
     }
   }
+
+  __weak typeof(self) weakSelf = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+    YTPlayerView *strongSelf = weakSelf;
+    if (strongSelf && strongSelf.loadGeneration == loadGeneration &&
+        !strongSelf.playerDidBecomeReady && !strongSelf.initialLoadFailureReported) {
+      [strongSelf reportPlayerLoadFailure];
+    }
+  });
+
+  [self.webView loadHTMLString:embedHTML baseURL:self.originURL];
   
   return YES;
 }

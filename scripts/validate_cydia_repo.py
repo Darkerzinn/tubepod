@@ -9,6 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = {"Packages.xz", "Packages.zst", "Packages.lzma", "Packages.bz2"}
+REQUIRED_VERSIONS = {"0.1.0", "0.2.0", "0.2.1"}
 
 
 def fail(message: str) -> None:
@@ -28,28 +29,35 @@ def main() -> None:
             fail(f"índice em formato não previsto para clientes legados: {name}")
     if gzip.decompress(compressed.read_bytes()) != packages.read_bytes():
         fail("Packages.gz não corresponde ao Packages simples")
+
     record = packages.read_text(encoding="utf-8")
     filenames = re.findall(r"^Filename: (.+)$", record, re.MULTILINE)
     if not filenames:
         fail("o feed não lista nenhum pacote")
-    deb = ROOT / filenames[0]
-    if not deb.is_file():
-        fail(f"pacote listado não existe: {filenames[0]}")
-    found_current = False
+
+    versions = set()
     for filename in filenames:
         listed_deb = ROOT / filename
         if not listed_deb.is_file():
             fail(f"pacote listado não existe: {filename}")
-        metadata = subprocess.run(["dpkg-deb", "-f", str(listed_deb), "Package", "Version", "Architecture"], check=True, text=True, capture_output=True).stdout
-        if not all(value in metadata for value in ("com.sixxdesign.tubepod", "iphoneos-arm")):
-            fail(f"identidade do pacote não bate com o feed: {metadata.strip()}")
-        if "0.2.0" in metadata:
-            found_current = True
+        metadata_output = subprocess.run(
+            ["dpkg-deb", "-f", str(listed_deb), "Package", "Version", "Architecture"],
+            check=True,
+            text=True,
+            capture_output=True,
+        ).stdout
+        metadata = dict(line.split(": ", 1) for line in metadata_output.splitlines() if ": " in line)
+        if metadata.get("Package") != "com.sixxdesign.tubepod" or metadata.get("Architecture") != "iphoneos-arm":
+            fail(f"identidade do pacote não bate com o feed: {metadata_output.strip()}")
+        versions.add(metadata.get("Version", ""))
         archive = subprocess.run(["ar", "t", str(listed_deb)], check=True, text=True, capture_output=True).stdout
         if "control.tar.gz" not in archive or "data.tar.gz" not in archive:
             fail(f"o .deb não está usando compactação gzip compatível: {filename}")
-    if not found_current:
-        fail("o feed não contém a versão 0.2.0")
+
+    missing = REQUIRED_VERSIONS - versions
+    if missing:
+        fail("versões esperadas ausentes do histórico do feed: " + ", ".join(sorted(missing)))
+
     release_text = release.read_text(encoding="utf-8")
     expected = {"Packages": packages, "Packages.gz": compressed}
     for name, path in expected.items():
@@ -60,10 +68,11 @@ def main() -> None:
         content = path.read_bytes()
         if digest != hashlib.sha256(content).hexdigest() or int(size) != len(content):
             fail(f"checksum/tamanho do Release incorreto para {name}")
+
     with Image.open(icon) as image:
         if image.size != (64, 64):
             fail(f"CydiaIcon precisa ter 64×64 px; encontrei {image.size}")
-    print(f"OK feed Cydia: {len(filenames)} versões armv7, inclui 0.2.0, Packages simples + gzip, Release íntegro, CydiaIcon 64×64.")
+    print(f"OK feed Cydia: versões {', '.join(sorted(versions))}, Packages simples + gzip, Release íntegro, CydiaIcon 64×64.")
 
 
 if __name__ == "__main__":

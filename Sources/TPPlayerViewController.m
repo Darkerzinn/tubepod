@@ -56,6 +56,7 @@
     self.statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     self.statusLabel.font = [UIFont systemFontOfSize:13.0];
     self.statusLabel.textColor = [UIColor colorWithWhite:0.78 alpha:1.0];
+    self.statusLabel.numberOfLines = 2;
     self.statusLabel.text = @"Conectando ao player do YouTube…";
     [self.scrollView addSubview:self.statusLabel];
 
@@ -110,8 +111,8 @@
     self.playerView.frame = CGRectMake(0, 0, width, playerHeight);
     CGFloat margin = 16.0;
     self.titleLabel.frame = CGRectMake(margin, playerHeight + 12.0, width - margin * 2.0, 44.0);
-    self.statusLabel.frame = CGRectMake(margin, playerHeight + 58.0, width - margin * 2.0, 22.0);
-    CGFloat buttonsY = playerHeight + 90.0;
+    self.statusLabel.frame = CGRectMake(margin, playerHeight + 58.0, width - margin * 2.0, 32.0);
+    CGFloat buttonsY = playerHeight + 96.0;
     CGFloat gap = 8.0;
     CGFloat buttonWidth = (width - margin * 2.0 - gap * 2.0) / 3.0;
     for (UIView *subview in self.scrollView.subviews) {
@@ -200,7 +201,7 @@
     [self.playPauseButton setTitle:@"Reproduzir" forState:UIControlStateNormal];
     if (error == kYTPlayerErrorNotEmbeddable) self.statusLabel.text = @"Este vídeo não permite reprodução incorporada.";
     else if (error == kYTPlayerErrorVideoNotFound) self.statusLabel.text = @"Vídeo não encontrado ou indisponível.";
-    else self.statusLabel.text = @"Falha no player. Confira a rede e tente novamente.";
+    else self.statusLabel.text = @"Falha ao conectar. Confira a rede ou abra no YouTube.";
 }
 
 - (BOOL)shouldAutorotate { return YES; }

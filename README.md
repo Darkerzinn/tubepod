@@ -2,12 +2,12 @@
   <img src="assets/brand/TubePod-icon.png" alt="Ícone TubePod" width="132" />
   <h1>TubePod</h1>
   <p><strong>Vídeos do YouTube com interface UIKit nativa para o iPod touch 5.</strong></p>
-  <p>UIKit nativo · iOS 9+ · armv7 · versão 0.2.0</p>
+  <p>UIKit nativo · iOS 9+ · armv7 · versão 0.2.1</p>
 </div>
 
-O release 0.2.0 adiciona busca e resultados nativos, além de vídeos públicos populares do Brasil na Home. A busca usa [`search.list`](https://developers.google.com/youtube/data/reference/rest/v3/search/list) e a Home consulta [`videos.list`](https://developers.google.com/youtube/data/reference/rest/v3/videos/list) da YouTube Data API v3. A reprodução acontece pelo player oficial incorporado em `WKWebView`; o app não baixa nem armazena vídeos.
+O release 0.2.1 corrige a inicialização do player incorporado usando o callback oficial do YouTube, com timeout e mensagens para falhas de rede/WebKit. O release 0.2.0 adicionou busca e resultados UIKit nativos, além de vídeos públicos populares do Brasil na Home; o app reproduz pelo player oficial em `WKWebView` e não baixa nem armazena vídeos.
 
-![Prévia da página pública do TubePod 0.2.0](preview/tubepod-page-preview.png)
+![Prévia visual da página pública do TubePod](preview/tubepod-page-preview.png)
 
 ## O que há no app
 
@@ -25,7 +25,7 @@ O release 0.2.0 adiciona busca e resultados nativos, além de vídeos públicos 
 | Sistema | iOS 9.0 ou superior; alvo original iOS 9.3.5 |
 | Arquitetura | `armv7` / `iphoneos-arm` |
 | Identificador | `com.sixxdesign.tubepod` |
-| Versão | `0.2.0` |
+| Versão | `0.2.1` |
 
 A compatibilidade do player depende das regras e da disponibilidade atuais do YouTube. Vídeos privados, removidos ou com incorporação desativada não serão reproduzidos. A API pública fornece vídeos populares por região, não as recomendações personalizadas da conta.
 
@@ -55,7 +55,7 @@ printf '\n'
 export YOUTUBE_API_KEY
 make clean
 make package FINALPACKAGE=1
-python3 scripts/validate_tubepod.py packages/com.sixxdesign.tubepod_0.2.0_iphoneos-arm.deb
+python3 scripts/validate_tubepod.py packages/com.sixxdesign.tubepod_0.2.1_iphoneos-arm.deb
 python3 scripts/build_cydia_repo.py
 python3 scripts/validate_cydia_repo.py
 unset YOUTUBE_API_KEY
@@ -73,6 +73,6 @@ O artefato será criado em `packages/`. Para regenerar os ícones e o PSD de mar
 
 ## Projeto independente
 
-TubePod é um projeto independente de SixxDesign, sem vínculo ou endosso do YouTube, Google ou Apple. A instalação pressupõe um aparelho compatível com jailbreak. O pacote e o feed 0.2.0 foram validados localmente; a instalação e a reprodução finais ainda precisam ser testadas em um iPod touch físico.
+TubePod é um projeto independente de SixxDesign, sem vínculo ou endosso do YouTube, Google ou Apple. A instalação pressupõe um aparelho compatível com jailbreak. O pacote e o feed 0.2.1 foram validados; a instalação e a reprodução finais ainda precisam ser testadas em um iPod touch físico.
 
 O helper `youtube-ios-player-helper` incluído deriva da versão 1.0.4 e mantém sua licença Apache 2.0 em [`YOUTUBE-HELPER-LICENSE`](YOUTUBE-HELPER-LICENSE).
